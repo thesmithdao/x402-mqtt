@@ -68,7 +68,7 @@ export async function createBuyer(options: BuyerOptions) {
     try { return isSolana ? await solanaSigner(options.privateKey) : privateKeyToAccount(options.privateKey as Hex); }
     catch { throw new Error("invalid buyer key for the selected network"); }
   })();
-  const payer = new x402Client().register(network, isSolana ? new ExactSvmScheme(toClientSvmSigner(account as Awaited<ReturnType<typeof solanaSigner>>), { rpcUrl: solana!.url }) : new ExactEvmScheme(account as ReturnType<typeof privateKeyToAccount>));
+  const payer = new x402Client().register(network, isSolana ? new ExactSvmScheme(toClientSvmSigner(account as Awaited<ReturnType<typeof solanaSigner>>), { rpcUrl: solana!.url, transactionVersions: [0] }) : new ExactEvmScheme(account as ReturnType<typeof privateKeyToAccount>));
   const chain = createPublicClient({ chain: network === "eip155:84532" ? baseSepolia : base, transport: http(options.rpcUrl) });
   if (![options.maxPerCall ?? "0.01", options.maxTotal ?? "1"].every(value => /^\d+(\.\d{1,6})?$/.test(value) && parseUnits(value, 6) > 0n)) throw new Error("spend caps must be positive USD amounts");
   const maxPerCall = parseUnits(options.maxPerCall ?? "0.01", 6);

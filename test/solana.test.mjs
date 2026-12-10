@@ -71,7 +71,7 @@ async function fixture(t, options = {}) {
   const rpc = `http://127.0.0.1:${rpcServer.address().port}`;
   const path = join(mkdtempSync(join(tmpdir(), "mqtt-solana-test-")), "ledger.jsonl");
   const accept = { scheme: "exact", network: SOLANA_NETWORK, amount: "1000", asset: SOLANA_USDC, payTo: recipient.address, maxTimeoutSeconds: 120, extra: { feePayer: fee.address } };
-  const supported = { kinds: [{ x402Version: 2, scheme: "exact", network: SOLANA_NETWORK, extra: { feePayer: fee.address } }, { x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: { [SOLANA_NETWORK]: [fee.address] } };
+  const supported = { kinds: [{ x402Version: 2, scheme: "exact", network: SOLANA_NETWORK, extra: { feePayer: fee.address, ...(options.transactionVersions ? { transactionVersions: options.transactionVersions } : {}) } }, { x402Version: 2, scheme: "exact", network: "eip155:8453" }], extensions: [], signers: { [SOLANA_NETWORK]: [fee.address] } };
   const broadcast = async payment => {
     const decoded = decodeSolana(payment.payload.transaction);
     const [feeSignatures] = await fee.signTransactions([decoded]);
@@ -826,4 +826,17 @@ test("broker credentials never enter quotes or purchase identity and rotation pr
   assert.equal(reply.reply.paymentRequired.resource.url, "mqtts://broker.example.com:8883/mqtt/sensor");
   assert.ok(!JSON.stringify(reply).includes("fixture-password"));
   assert.ok(!JSON.stringify(reply).includes("fixture-token"));
+});
+
+
+test("a v0-only client negotiates with a facilitator advertising v0 and v1", async t => {
+  const f = await fixture(t, { transactionVersions: [0, 1] });
+  const terms = f.seller.catalog().offers[0].accepts[0];
+  const client = new ExactSvmScheme(toClientSvmSigner(f.payer), { rpcUrl: f.rpc, transactionVersions: [0] });
+  const payload = await client.createPaymentPayload(2, terms);
+  const payment = { ...payload, x402Version: 2, accepted: terms };
+  assert.equal(getCompiledTransactionMessageDecoder().decode(decodeSolana(payment.payload.transaction).messageBytes).version, 0);
+  assert.equal((await f.ask(payment)).status, 200);
+  assert.equal(f.state.settle, 1);
+  await assert.rejects(client.createPaymentPayload(2, { ...terms, extra: { ...terms.extra, transactionVersions: [1] } }), /unsupported_transaction_version/);
 });
