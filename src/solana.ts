@@ -49,7 +49,7 @@ export async function inspectSolana(payment: PaymentPayload, requirements: Payme
   const proof = await inspectSolanaMessage(transaction, requirements);
   const signature = transaction.signatures[address(proof.payer)];
   if (!signature || !signature.some(byte => byte !== 0)) throw new Error("invalid payment signature");
-  const publicKey = await crypto.subtle.importKey("raw", Uint8Array.from(getAddressEncoder().encode(address(proof.payer))), "Ed25519", false, ["verify"]);
+  const publicKey = await crypto.subtle.importKey("raw", Uint8Array.from(getAddressEncoder().encode(address(proof.payer))), "Ed25519", true, ["verify"]);
   if (!await verifySignature(publicKey, signature, transaction.messageBytes)) throw new Error("invalid payment signature");
   return proof;
 }

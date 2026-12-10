@@ -19,14 +19,14 @@
     "evidence": "node --env-file=.env dist/evidence.js"
   },
   "dependencies": {
-    "@coinbase/cdp-sdk": "1.56.0",
-    "@solana/kit": "5.5.1",
-    "@x402/core": "2.26.0",
-    "@x402/evm": "2.26.0",
-    "@x402/svm": "2.26.0",
+    "@coinbase/cdp-sdk": "1.64.1",
+    "@solana/kit": "8.6.0",
+    "@x402/core": "2.33.0",
+    "@x402/evm": "2.33.0",
+    "@x402/svm": "2.33.0",
     "aedes": "1.2.0",
     "mqtt": "5.16.0",
-    "viem": "2.56.0"
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "@types/node": "24.6.0",
